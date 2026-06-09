@@ -1,4 +1,5 @@
 package com.parkinglot.enums
 
-enum class VehicleType {
+enum class VehicleType(val type: String) {
+    CAR("car"),BIKE("bike"),TRUCK("truck")
 }

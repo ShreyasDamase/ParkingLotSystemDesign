@@ -1,4 +1,7 @@
 package com.parkinglot.model
 
-class Vehicle {
-}
+import com.parkinglot.enums.VehicleType
+
+data class Vehicle (val id:Int,
+                    val vehicleNumber:String,
+                    val vehicleType:Enum<VehicleType>,)
