@@ -1,5 +1,6 @@
 package com.parkinglot.repository
 
+import com.parkinglot.enums.PaymentStatus
 import com.parkinglot.enums.SlotStatus
 import com.parkinglot.enums.VehicleType
 import com.parkinglot.model.ParkingFloor
@@ -8,6 +9,7 @@ import com.parkinglot.model.ParkingSlot
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.time.LocalDateTime
 
 class ParkingRepository {
     private var count = 0
@@ -107,7 +109,7 @@ class ParkingRepository {
         return null
     }
 
-    fun updateSlotStatus(slotId: Int, status: SlotStatus) {
+    fun updateSlotStatus(slotId: Int?, status: SlotStatus) {
         parkingLot.value.parkingFloorList.values.forEach { it ->
             it.parkingSlotList.values.forEach { slot ->
                 println(slot)
@@ -127,5 +129,7 @@ class ParkingRepository {
         count += 1
         return count
     }
+
+    fun generatepayment(inTime: LocalDateTime, status: PaymentStatus) {}
 
 }

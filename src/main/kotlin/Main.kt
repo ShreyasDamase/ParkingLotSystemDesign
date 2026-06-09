@@ -16,7 +16,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Button
 import androidx.compose.material.ButtonDefaults
 import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.OutlinedTextField
 import androidx.compose.material.Text
 import androidx.compose.runtime.getValue
@@ -30,13 +29,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindow
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import com.parkinglot.enums.PaymentStatus
 import com.parkinglot.enums.SlotStatus
 import com.parkinglot.enums.VehicleType
 import com.parkinglot.model.Ticket
 import com.parkinglot.repository.ParkingRepository
+import com.parkinglot.repository.PaymentRepository
 import com.parkinglot.repository.TicketRepository
 import com.parkinglot.service.ParkingService
 import com.parkinglot.ui.Colors
+import java.time.format.DateTimeFormatter
 
 
 fun main() = application {
@@ -44,13 +46,15 @@ fun main() = application {
         mutableStateOf(
             ParkingService(
                 ParkingRepository(),
-                TicketRepository()
+                TicketRepository(),
+                PaymentRepository()
             )
         )
     }
     val parkingLot by remember { mutableStateOf(parkingService.getParkingLot()) }
-
+    var refresh by remember { mutableStateOf(0) }
 //    val availableSlot by remember { mutableStateOf(parkingService.findAvailableSlot()) }
+    val formatter = DateTimeFormatter.ofPattern("dd MMM yyyy, hh:mm a")
 
     var vehicleType by remember { mutableStateOf<VehicleType?>(null) }
 
@@ -71,6 +75,18 @@ fun main() = application {
         ticket = ticketSlip
     }
 
+
+    fun onExitParking() {
+        if (ticket?.id == null) return
+
+        ticket = parkingService.exitParking(
+            ticketId = ticket!!.id!!,
+            inTime = ticket!!.inTime,
+            status = PaymentStatus.SUCESSED
+        )
+        refresh++
+    }
+
     fun getVehicleEmoji(vehicleType: VehicleType)
             : String {
         return when (vehicleType) {
@@ -89,7 +105,7 @@ fun main() = application {
         onCloseRequest = ::exitApplication,
         title = "Parking Lot"
     ) {
-
+        Text("", Modifier.padding(refresh.dp))
         Column(
             modifier = Modifier.fillMaxSize().background(
                 color = Colors.OFF_WHITE.value,
@@ -137,38 +153,92 @@ fun main() = application {
                         }
                 }
             }
-            Row {
-                Button(
-                    onClick = { showEntryDialog = true },
-                    modifier = Modifier.padding(8.dp),
+            if (ticket == null) {
+                Row {
+                    Button(
+                        onClick = { showEntryDialog = true },
+                        modifier = Modifier.padding(8.dp),
 //                  enabled = TODO(),
 //                  interactionSource = TODO(),
 //                  elevation = TODO(),
 //                  shape = TODO(),
 //                  border = TODO(),
-                    colors = ButtonDefaults.buttonColors(
-                        backgroundColor = Colors.ORANGE.value,
-                        contentColor = Color.White
-                    ),
+                        colors = ButtonDefaults.buttonColors(
+                            backgroundColor = Colors.ORANGE.value,
+                            contentColor = Color.White
+                        ),
 //                  contentPadding = TODO(),
-                    content = { Text("Enter Parking Lot") },
-                )
-                Button(
-                    onClick = { },
-                    modifier = Modifier.padding(8.dp),
-//                  enabled = TODO(),
-//                  interactionSource = TODO(),
-//                  elevation = TODO(),
-//                  shape = TODO(),
-//                  border = TODO(),
-                    colors = ButtonDefaults.buttonColors(
-                        backgroundColor = Colors.DARK_BLUE.value,
-                        contentColor = Color.White
-                    ),
-//                  contentPadding = TODO(),
-                    content = { Text("Exit Parking Lot") },
-                )
+                        content = { Text("Enter Parking Lot") },
+                    )
+
+                }
             }
+            if (ticket != null) {
+                Box(
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .border(
+                                1.dp,
+                                Color.Gray,
+                                RoundedCornerShape(8.dp)
+                            ).background(color = Colors.LIGHT_BLUE.value, shape = RoundedCornerShape(8.dp))
+                            .padding(16.dp)
+                    ) {
+                        ticket?.let {
+
+                            Text("🎫 Parking Ticket")
+                            Spacer(Modifier.height(12.dp))
+
+                            Text("Ticket ID: ${it.id}")
+                            Text("Vehicle ID: ${it.vehicleId}")
+                            Text("Slot ID: ${it.parkingSlotId}")
+
+                            Spacer(Modifier.height(5.dp))
+
+                            Text("Entry Time:")
+                            val formatedDate = formatter.format(it.inTime)
+
+                            Text("${formatedDate}")
+
+                            if (it.outTime != null) {
+                                val formatedDate = formatter.format(it.outTime)
+                                Spacer(Modifier.height(8.dp))
+                                Text("Exit Time:")
+                                Text("${formatedDate}")
+                            }
+
+                            if (it.paymentId != null) {
+
+                                Spacer(Modifier.height(8.dp))
+                                Text("Payment ID:")
+                                Text("${it.paymentId}")
+                            }
+                        }
+                    }
+                }
+
+                if (ticket?.paymentId == null) {
+                    Button(
+                        onClick = { onExitParking() },
+                        modifier = Modifier.padding(8.dp),
+//                  enabled = TODO(),
+//                  interactionSource = TODO(),
+//                  elevation = TODO(),
+//                  shape = TODO(),
+//                  border = TODO(),
+                        colors = ButtonDefaults.buttonColors(
+                            backgroundColor = Colors.ORANGE.value,
+                            contentColor = Color.White
+                        ),
+//                  contentPadding = TODO(),
+                        content = { Text("Exit Parking Lot") },
+                    )
+                }
+            }
+
+
 
             if (showEntryDialog) {
                 DialogWindow(
@@ -184,13 +254,13 @@ fun main() = application {
                             onValueChange = { vehicleNumber = it },
 
                             placeholder = { Text("Enter Vehicle Number") },
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier.fillMaxWidth().padding(8.dp),
 
                             )
                         Spacer(Modifier.height(8.dp))
 
                         Box(
-                            modifier = Modifier.fillMaxWidth()
+                            modifier = Modifier.fillMaxWidth().padding(8.dp)
                                 .border(
                                     width = 1.dp,
                                     color = Color.Gray,
@@ -227,7 +297,10 @@ fun main() = application {
                         }
 
                         Button(
-                            onClick = { onEnterParking() },
+                            onClick = {
+                                onEnterParking()
+                                showEntryDialog = false
+                            },
                             modifier = Modifier.padding(8.dp),
 //                  enabled = TODO(),
 //                  interactionSource = TODO(),

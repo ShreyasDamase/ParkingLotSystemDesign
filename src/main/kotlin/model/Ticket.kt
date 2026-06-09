@@ -3,10 +3,10 @@ package com.parkinglot.model
 import java.time.LocalDateTime
 
 data class Ticket(
-    val id: Int,
+    val id: Int? = null,
     val inTime: LocalDateTime,
-    val outTime: LocalDateTime? = null,
+    var outTime: LocalDateTime? = null,
     val vehicleId: Int,
-    val paymentId: Int? = null,
+    var paymentId: Int? = null,
     val parkingSlotId: Int,
 )
